@@ -32,11 +32,12 @@
 namespace cuda_buffer_backend
 {
 
-/// \brief The storage backend behind a CudaBuffer.
-/// \details Code that treats one backend specially, such as the plugin's
-/// transport, switches on CudaBuffer::storage_kind() and then static_casts to
-/// the class the enumerator names. The values travel in CudaBufferDescriptor,
-/// so they must never be renumbered. Each new backend adds an enumerator here.
+/// \brief The kind of storage behind a CudaBuffer.
+/// \details Each storage kind is one CudaBuffer subclass. Code that treats one
+/// kind specially, such as the plugin's transport, switches on
+/// CudaBuffer::storage_kind() and then static_casts to the class the
+/// enumerator names. The values travel in CudaBufferDescriptor, so they must
+/// never be renumbered. Each new kind adds an enumerator here.
 enum class StorageKind : uint8_t
 {
   /// VmmBuffer: CUDA Virtual Memory Management.
@@ -51,12 +52,12 @@ enum class StorageKind : uint8_t
 /// that CudaBufferImpl owns, and the interface through which read and write
 /// handles are acquired.
 ///
-/// This base class owns everything that is the same for every storage
-/// backend: the size, the device id, and the write-handle state machine
-/// (one writer, no write after a read, finalize on publish). How the device
-/// memory is obtained and released, and how producer and consumer streams are
-/// ordered against each other, is left to the storage backend through the
-/// protected hooks below. VmmBuffer is the CUDA VMM implementation.
+/// This base class owns everything that is the same for every storage kind:
+/// the size, the device id, and the write-handle state machine (one writer,
+/// no write after a read, finalize on publish). How the device memory is
+/// obtained and released, and how producer and consumer streams are ordered
+/// against each other, is left to the subclass through the protected hooks
+/// below. VmmBuffer is the CUDA VMM implementation.
 class CUDA_BUFFER_PUBLIC CudaBuffer
 {
 public:
@@ -67,13 +68,13 @@ public:
   CudaBuffer(CudaBuffer &&) = delete;
   CudaBuffer & operator=(CudaBuffer &&) = delete;
 
-  /// \brief Allocate \p byte_size bytes from this process's storage backend.
-  /// \details This is where the storage backend for new allocations is chosen.
+  /// \brief Allocate \p byte_size bytes of this process's storage kind.
+  /// \details This is where the storage kind for new allocations is chosen.
   /// Buffers received from another process are constructed by the plugin. A
   /// \p byte_size of zero returns an empty buffer without touching the device.
   static std::unique_ptr<CudaBuffer> allocate(size_t byte_size);
 
-  /// \brief The storage backend this buffer belongs to.
+  /// \brief The storage kind of this buffer.
   /// \details Every subclass returns its own enumerator, so a static_cast to
   /// the class that enumerator names is valid.
   virtual StorageKind storage_kind() const noexcept = 0;

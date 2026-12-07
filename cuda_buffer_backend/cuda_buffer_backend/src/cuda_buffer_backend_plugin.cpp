@@ -349,9 +349,9 @@ std::shared_ptr<void> CudaBufferBackend::create_descriptor_with_endpoint(
   // The subscriber has no CudaBuffer to ask, so the kind travels with the descriptor.
   descriptor->storage_kind = static_cast<uint8_t>(storage.storage_kind());
 
-  // The storage backend of the buffer decides how it is shared. A backend
-  // whose storage cannot be exported falls back to the CPU path. There is no
-  // default case, so -Wswitch points here when a backend is added.
+  // The storage kind of the buffer decides how it is shared. A kind whose
+  // storage cannot be exported falls back to the CPU path. There is no
+  // default case, so -Wswitch points here when a kind is added.
   bool exported = false;
   switch (storage.storage_kind()) {
     case StorageKind::Vmm:
@@ -386,9 +386,9 @@ std::unique_ptr<void, void (*)(void *)> CudaBufferBackend::from_descriptor_with_
 
   if (descriptor->use_ipc) {
     try {
-      // The counterpart of the export switch: the descriptor names the backend
-      // that produced it. A kind this build does not know, such as one from a
-      // newer publisher, is dropped like a failed import.
+      // The counterpart of the export switch: the descriptor names the storage
+      // kind of its buffer. A kind this build does not know, such as one from
+      // a newer publisher, is dropped like a failed import.
       std::unique_ptr<CudaBuffer> imported_buffer;
       switch (descriptor->storage_kind) {
         case CudaBufferDescriptor::STORAGE_KIND_VMM:
@@ -400,7 +400,7 @@ std::unique_ptr<void, void (*)(void *)> CudaBufferBackend::from_descriptor_with_
           break;
       }
       if (!imported_buffer) {
-        throw CudaError("descriptor is for a storage backend this process cannot import");
+        throw CudaError("descriptor is for a storage kind this process cannot import");
       }
 
       auto result = std::make_unique<CudaBufferImpl<uint8_t>>(

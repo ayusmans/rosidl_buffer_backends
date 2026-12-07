@@ -350,9 +350,8 @@ TEST_F(CudaBufferBackendTest, UncachedDecisionIsCached)
 }
 
 // Needs an IPC-capable CUDA device. A descriptor for a same-host peer that can
-// import it names the storage backend of the buffer and carries that
-// backend's fields, and the import path that storage_kind selects maps the
-// buffer back.
+// import it names the storage kind of the buffer and carries that kind's
+// fields, and the import path that storage_kind selects maps the buffer back.
 TEST_F(CudaBufferBackendTest, DescriptorNamesItsStorageKind)
 {
   if (!CudaBufferImpl<uint8_t>::is_pool_ipc_capable()) {
@@ -525,7 +524,7 @@ TEST_F(CudaBufferBackendTest, DescriptorOfUnknownStorageKindIsDropped)
   bool refused_by_kind = false;
   for (const std::string & warning : g_warnings) {
     refused_by_kind = refused_by_kind ||
-      warning.find("storage backend this process cannot import") != std::string::npos;
+      warning.find("storage kind this process cannot import") != std::string::npos;
   }
   EXPECT_TRUE(refused_by_kind) << "the descriptor was not refused for its storage kind";
 }

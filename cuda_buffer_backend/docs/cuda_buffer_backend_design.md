@@ -39,12 +39,12 @@ Three runtime singletons make this work:
   endpoints (pid, gid, device, uid, intra-process flag). Used by the
   backend to decide IPC capability for any discovered remote endpoint.
 
-## Storage backends
+## Storage kinds
 
 `CudaBufferImpl<T>` is the only `rosidl::BufferImplBase<T>` this package
 provides, and its backend type is always `"cuda"`. The device memory behind it
-is owned by a `CudaBuffer`, an abstract class with one implementation per
-storage backend:
+is owned by a `CudaBuffer`, an abstract class with one subclass per storage
+kind. `StorageKind` has an enumerator for each:
 
 ```mermaid
 flowchart LR
@@ -52,20 +52,20 @@ flowchart LR
   Base --> Vmm["VmmBuffer (CUDA VMM)"]
 ```
 
-`CudaBuffer` holds what every backend shares: the size, the device id, and the
+`CudaBuffer` holds what every kind shares: the size, the device id, and the
 write-handle state machine behind `ReadHandle` and `WriteHandle` (one writer,
-no write after a read, finalize on publish). A storage backend supplies the
+no write after a read, finalize on publish). Each subclass supplies the
 device pointer and the stream ordering between producer and consumer.
-`CudaBuffer::allocate()` chooses the backend for new allocations. Buffers
+`CudaBuffer::allocate()` chooses the kind for new allocations. Buffers
 received from another process are constructed by the `cuda` plugin, which also
-owns how each backend's storage is exported and imported.
+owns how each kind's storage is exported and imported.
 
 Both directions dispatch on the same `StorageKind`. On export the plugin asks
 the buffer, with `CudaBuffer::storage_kind()` rather than RTTI. A subscriber has
 no buffer to ask, so the publisher writes the kind into the descriptor's
 `storage_kind` field and the subscriber switches on that. A descriptor whose
 kind the subscriber does not know is dropped like a failed import. A new
-backend adds a `StorageKind` enumerator, the matching `STORAGE_KIND_*` constant
+kind adds a `StorageKind` enumerator, the matching `STORAGE_KIND_*` constant
 in `CudaBufferDescriptor`, and a `case` in each of the plugin's two switches.
 
 The RMW sends a descriptor as the backend name (`"cuda"`) followed by the
@@ -79,8 +79,8 @@ protects an older subscriber; an older publisher does not check, and still
 sends its own layout to a newer subscriber. Any change to
 `CudaBufferDescriptor` also changes `kDescriptorVersion`.
 
-`VmmBuffer` is the CUDA VMM backend and the only one today. The rest of this
-document describes how it is allocated, shared, and recycled.
+`VmmBuffer` is the CUDA VMM storage kind and the only one today. The rest of
+this document describes how it is allocated, shared, and recycled.
 
 ## Publish / subscribe flow
 

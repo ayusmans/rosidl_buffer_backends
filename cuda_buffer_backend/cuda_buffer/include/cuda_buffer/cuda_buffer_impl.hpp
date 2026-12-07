@@ -56,7 +56,7 @@ inline cudaStream_t get_internal_stream()
 /// \brief rosidl buffer implementation for CUDA device memory.
 ///
 /// CudaBufferImpl is the typed, rosidl-facing view of a CudaBuffer. It is the
-/// same class for every storage backend: where the device memory comes from is
+/// same class for every storage kind: where the device memory comes from is
 /// decided by the CudaBuffer it owns.
 template<typename T>
 class CudaBufferImpl : public rosidl::BufferImplBase<T>

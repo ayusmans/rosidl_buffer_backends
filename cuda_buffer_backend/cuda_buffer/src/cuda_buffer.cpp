@@ -28,7 +28,7 @@ CudaBuffer::~CudaBuffer() = default;
 
 std::unique_ptr<CudaBuffer> CudaBuffer::allocate(size_t byte_size)
 {
-  // CUDA VMM is the only storage backend today. Other backends plug in here.
+  // CUDA VMM is the only storage kind today. Other kinds plug in here.
   return VmmBuffer::allocate(byte_size);
 }
 

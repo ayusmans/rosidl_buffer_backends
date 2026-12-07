@@ -62,7 +62,7 @@ struct HandleState
 /// ReadHandle is created by CudaBuffer::get_read_handle(), which makes the
 /// reader's stream wait for the producer's write before exposing a const
 /// device pointer. On destruction the handle tells the buffer that the read
-/// has been enqueued, so the storage backend can keep the memory alive until
+/// has been enqueued, so the buffer can keep the memory alive until
 /// that work completes.
 /// Must not outlive the CudaBuffer that created it. CudaBufferImpl::resize()
 /// and CudaBufferImpl::clear() replace that CudaBuffer, so the handle must be
